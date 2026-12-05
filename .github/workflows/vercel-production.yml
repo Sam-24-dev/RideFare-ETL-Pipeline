@@ -178,7 +178,8 @@ jobs:
           const cli = path.join(root, 'node_modules/vercel');
           const cliMetadata = metadata(cli, 'vercel', '50.39.0');
           const bin = path.join(cli, 'dist/vc.js');
-          if (cliMetadata.bin.vercel !== 'dist/vc.js' || fs.realpathSync(bin) !== bin) {
+          if (!['dist/vc.js', './dist/vc.js'].includes(cliMetadata.bin.vercel)
+              || fs.realpathSync(bin) !== bin) {
             throw new Error('Unexpected isolated CLI bin');
           }
           const fromCli = createRequire(path.join(cli, 'package.json'));
