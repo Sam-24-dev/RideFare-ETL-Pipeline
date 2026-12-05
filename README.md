@@ -1,154 +1,201 @@
-# RideFare
-
 <div align="center">
 
-![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![DuckDB](https://img.shields.io/badge/DuckDB-dbt_%2B_Pandera-FFF000?style=for-the-badge&logo=duckdb&logoColor=111111)
-![XGBoost](https://img.shields.io/badge/ML-XGBoost_%2B_SHAP-1F6FEB?style=for-the-badge)
-![Next.js](https://img.shields.io/badge/Next.js-16-111111?style=for-the-badge&logo=nextdotjs&logoColor=white)
-![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
+# RideFare
 
-<br>
+### Data Engineering & Analytics Pipeline
 
-<a href="https://ride-fare-etl-pipeline-web.vercel.app/">
-  <img src="https://img.shields.io/badge/Live_Demo-Open_RideFare-8C582E?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo badge" />
-</a>
+**From raw mobility data to analytical products.**
+
+A traceable pipeline that turns ride and weather CSV files into validated datasets,
+SQL models, and precomputed data for an analytics interface.
+
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
+![Polars](https://img.shields.io/badge/Polars-DataFrames-445B74?style=flat-square)
+![Pandera](https://img.shields.io/badge/Pandera-Validation-445B74?style=flat-square)
+![DuckDB](https://img.shields.io/badge/DuckDB-Analytics-445B74?style=flat-square)
+![dbt](https://img.shields.io/badge/dbt-SQL_Modeling-445B74?style=flat-square)
+![Next.js](https://img.shields.io/badge/Next.js-Interface-445B74?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-Interface-3178C6?style=flat-square&logo=typescript&logoColor=white)
+
+[Architecture](#data-pipeline-architecture) ·
+[Raw Data to KPI](#from-raw-data-to-kpi) ·
+[Engineering Highlights](#engineering-highlights) ·
+[Interface](#analytics-interface) ·
+[Validation](#validation-and-delivery-status)
+
+[Existing public interface](https://ride-fare-etl-pipeline-web.vercel.app/)<br>
+<sub>Secondary reference; its deployed revision has not been verified against the current master SHA.</sub>
 
 </div>
-
-RideFare is a portfolio-grade pricing intelligence product that rebuilds a notebook-centered ride fare analysis into a reproducible data pipeline, a documented ML workflow, and a public Spanish-language web app. The repository shows how raw ride and weather files become validated marts, explainable model artifacts, and a deployed editorial interface for urban mobility storytelling.
 
 ## Project Overview
 
-| Challenge | System | Outcome |
-|---|---|---|
-| Legacy analysis lived in a notebook and ad-hoc scripts | Rebuilt as Python commands, `DuckDB` + `dbt` marts, and typed frontend contracts | Reproducible pipeline from raw CSVs to deployed product |
-| Public pricing story needed to work without a live inference API | Versioned JSON exports feed a static-first `Next.js` experience | Stable previews, deterministic deploys, and transparent artifacts |
-| Model outputs had to be explainable enough for portfolio storytelling | Temporal evaluation, SHAP exports, and a bounded scenario simulator | ML behavior is visible in docs, artifacts, and the public UI |
+RideFare connects data ingestion, analytical modeling, and presentation in a single repository. Python processes ride and weather inputs into Parquet and DuckDB; dbt builds SQL models; and a Next.js interface consumes precomputed JSON rather than querying the warehouse at runtime.
 
-## Public Product
+The project emphasizes **data contracts, metric traceability, and the separation of processing from presentation**. Its machine learning component is an offline experiment, not a claim of generalizable fare prediction.
 
-RideFare ships four public routes:
+> **Scope:** The versioned sample contains four ride records and four weather records. It illustrates pipeline behavior and metric lineage; it does not represent the mobility market.
 
-- `/` introduces the project as an editorial analytics product
-- `/dashboard` turns the analytics mart into a public pricing intelligence surface
-- `/como-funciona` translates the pipeline and ML workflow into reader-friendly narrative
-- `/escenarios` exposes the exported simulator artifacts through an explainable scenario lab
+## Data Pipeline Architecture
 
-<div align="center">
-  <img src="./docs/ui/screenshots/phase-6/home-desktop.png" alt="RideFare home page" width="100%" />
-</div>
+```mermaid
+flowchart TD
+    R["Ride CSV"] --> I["Normalize and validate<br/>Python · Polars · Pandera"]
+    W["Weather CSV"] --> I
+    I --> P["Interim Parquet"]
+    P --> D["DuckDB raw tables"]
+    D --> S["dbt staging"]
+    S --> E["Intermediate<br/>ride and weather enrichment"]
+    E --> F["Enriched ride fact"]
+    F --> A["Analytics mart"]
+    F --> M["Model features mart"]
+    A --> X["Export precomputed artifacts"]
+    M -.-> ML["Experimental ML<br/>evaluation and explainability"]
+    ML -.-> X
+    X --> J["Analytics JSON"]
+    X -.-> MJ["Experimental ML JSON"]
+    J --> UI["Next.js and TypeScript interface"]
+    MJ -.-> UI
+```
 
-<table>
-  <tr>
-    <td><img src="./docs/ui/screenshots/phase-6/dashboard-desktop.png" alt="RideFare dashboard" width="100%" /></td>
-    <td><img src="./docs/ui/screenshots/phase-6/escenarios-desktop.png" alt="RideFare scenarios page" width="100%" /></td>
-  </tr>
-</table>
+The main path transforms both inputs into analytical models and dashboard data. The dotted branch represents the secondary ML experiment and its exported artifacts. The interface consumes precomputed data; the diagram does not imply an online inference service or automated deployment.
 
-## Architecture Overview
+## From Raw Data to KPI
 
-![RideFare Architecture Diagram](./docs/arquitectura.png)
+| Metric | Versioned sample |
+|---|---:|
+| Ride records | 4 |
+| Weather records | 4 |
+| Total recorded fares | $65.50 |
+| Average fare | $16.38 |
 
+This is an **illustrative sample**, not a market-level result. The four ride fares are $12.50, $24.20, $18.00, and $10.80. Their exact mean is **$65.50 / 4 = $16.375**, shown as **$16.38** to two decimal places.
 
-## Technical Stack
+**Follow the metric through the repository:**
 
-| Layer | Stack | Role |
-|---|---|---|
-| Data ingestion | `Python`, `Polars`, `Pandera` | validate, normalize, and store clean ride/weather inputs |
-| Analytics modeling | `DuckDB`, `dbt`, `Parquet` | build stable marts for analytics and ML consumption |
-| Machine learning | `scikit-learn`, `XGBoost`, `SHAP` | temporal evaluation, baseline comparison, explainability, and exports |
-| Web product | `Next.js`, `TypeScript`, `Tailwind CSS`, `Framer Motion`, `Apache ECharts` | deliver the public Spanish-language interface |
-| Automation | `pytest`, `Ruff`, `GitHub Actions`, `release-please`, `Vercel` | validate, refresh artifacts, deploy previews/production, and manage releases |
+1. The [ride CSV](data/samples/raw/PFDA_rides.csv) and [weather CSV](data/samples/raw/PFDA_weather.csv) enter [ingestion](src/ridefare/ingestion.py): column normalization, selection, type conversion, exact-row deduplication, and validation.
+2. The validated frames are saved as Parquet. [Transformation](src/ridefare/transform.py) prepares timestamps and hourly buckets before loading DuckDB.
+3. SQL models connect [`stg_rides`](dbt/models/staging/stg_rides.sql) → [`int_rides_weather_enriched`](dbt/models/intermediate/int_rides_weather_enriched.sql) → [`fct_rides_enriched`](dbt/models/marts/fct_rides_enriched.sql).
+4. The [dashboard mart](dbt/models/marts/mart_pricing_dashboard.sql) calculates `COUNT(*)` and `AVG(price)` by date, hour, origin, destination, and service type. [Export](src/ridefare/export_web.py) writes the analytics JSON.
 
-## Operational Interfaces
+The [overview JSON](data/processed/analytics/web/dashboard_overview.json) stores the global average as `16.375`. The dashboard instead filters the groups in [dashboard timeseries](data/processed/analytics/web/dashboard_timeseries.json) and calculates the visible average in its [derivations](apps/web/components/dashboard/dashboard-derivations.ts):
 
-The implementation converges on these repo-level interfaces:
+```text
+SUM(avg_price * total_rides) / SUM(total_rides)
+```
 
-- `ridefare ingest`
-- `ridefare transform`
-- `ridefare train`
-- `ridefare export-web`
-- `scripts/refresh-public-artifacts.ps1`
-- versioned public artifacts under:
-  - `data/processed/analytics/web`
-  - `data/processed/ml/web`
+The [dashboard view](apps/web/components/dashboard/dashboard-view.tsx) presents that weighted result. With all four sample rides visible it matches the global average; a filtered selection can produce a different value.
 
-## Quick Start
+*This example was checked through code, CSV and JSON inspection and arithmetic—not by a new pipeline execution.*
+
+## Engineering Highlights
+
+| Decision | What the repository demonstrates |
+|---|---|
+| **Data contracts** | Required columns and declared types are checked; rows missing critical fields are removed before Pandera validates the resulting schemas. |
+| **Timestamp normalization** | Ride timestamps in milliseconds and weather timestamps in seconds are converted and bucketed by hour. |
+| **SQL modeling** | dbt separates staging, weather enrichment, the ride-level fact, and marts. Weather is left-joined by ride origin and hour. |
+| **Metric traceability** | A fare can be followed from CSV through the mart and exported JSON to the dashboard calculation. |
+| **Weighted aggregation** | Group averages are weighted by ride counts when the dashboard combines visible groups. |
+| **Processing and presentation** | Pipeline outputs are exported as JSON; the interface does not need a live warehouse or inference API. |
+| **Documented validation** | Python and dbt checks cover defined structural and relational conditions, with their limits documented. |
+
+Exact-row deduplication does **not** guarantee weather uniqueness by location and hour. A [dbt test](dbt/tests/join_grain_is_stable.sql) compares staging and fact row counts when the tests run, but does not establish general join correctness for every possible input. Schema validation does not prove business correctness or the absence of anomalies. See the [quality rules](docs/data/quality-rules.md).
+
+## Analytics Interface
+
+The Spanish-language interface presents the analytical exports through a dashboard and an experimental scenarios page.
+
+![Historical RideFare interface showing the “Cómo funciona” introduction and the beginning of a data lifecycle overview.](docs/ui/screenshots/phase-6/como-funciona-desktop.png)
+
+*Historical interface capture. The lifecycle includes an experimental modeling component; it is not evidence of predictive performance or of the currently deployed revision.*
+
+## Experimental Machine Learning
+
+The [versioned model overview](data/processed/ml/web/model_overview.json) records **four modeled rows**: three for development and one holdout observation.
+
+| Role | Recorded value |
+|---|---|
+| Champion model | Dummy Mean |
+| Explainability artifacts | XGBoost and SHAP |
+| Scenario simulator mode | `hybrid_fallback` |
+
+These roles are distinct. The [scenario controls](data/processed/ml/web/scenario_controls.json) identify the simulator mode; they do not establish that displayed scenarios are direct XGBoost inference or that their ranges are calibrated prediction intervals. With one holdout observation, R² is not a useful assessment of model fit. The sample does not support a claim of generalizable predictive performance.
+
+See the [evaluation protocol](docs/ml/evaluation-protocol.md) for the temporal split and artifacts.
+
+## Technology Stack
+
+| Layer | Tools |
+|---|---|
+| Ingestion and validation | Python, Polars, Pandera |
+| Storage and analytical modeling | Parquet, DuckDB, dbt, SQL |
+| Presentation | Precomputed JSON, Next.js, TypeScript |
+| Experimental modeling | scikit-learn, XGBoost, SHAP |
+| Validation | pytest, Ruff, dbt tests, GitHub Actions |
+
+## Getting Started
+
+The documented local setup uses **Python 3.13**, **Node.js 22+**, and **Corepack**. From a local copy of the repository, the existing Windows PowerShell setup begins with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\bootstrap.ps1
-powershell -ExecutionPolicy Bypass -File .\scripts\refresh-public-artifacts.ps1 -RunId local-demo
-powershell -ExecutionPolicy Bypass -File .\scripts\validate-python.ps1
-corepack pnpm --filter web dev
+corepack pnpm install
 ```
 
-If you want to run the pipeline step by step instead of the refresh wrapper:
+These commands install dependencies. The [local development guide](docs/runbooks/local-development.md) explains sample inputs, artifact generation, and validation commands. This README does not claim that an end-to-end reproduction was performed during its editorial review.
 
-```powershell
-ridefare ingest --rides-path data/samples/raw/PFDA_rides.csv --weather-path data/samples/raw/PFDA_weather.csv
-ridefare transform
-ridefare train --run-id local-demo
-ridefare export-web --run-id local-demo
-```
-
-## Automation and Deployment
-
-- `ci.yml` validates Python, regenerates public artifacts in workspace, and verifies the web build against those exports
-- `pipeline-refresh.yml` refreshes the public JSON subsets when backend or sample data changes reach `master`
-- `vercel-preview.yml` publishes preview deployments for pull requests
-- `vercel-production.yml` deploys the production site from `master`
-- `release-please.yml` manages release PRs and changelog automation
-
-Operational details live in:
-
-- [docs/runbooks/local-development.md](./docs/runbooks/local-development.md)
-- [docs/runbooks/deployment.md](./docs/runbooks/deployment.md)
-- [docs/runbooks/release-process.md](./docs/runbooks/release-process.md)
-
-## Repository Structure
+## Repository Structure and Documentation
 
 ```text
-RideFare/
-|- apps/web/                     # Public product in Spanish
-|- src/ridefare/                 # Production Python package
-|- dbt/                          # Analytics and ML marts
-|- data/                         # Raw, interim, processed, and sample zones
-|- docs/                         # Architecture, ML, UI, ADRs, and runbooks
-|- tests/                        # Unit and integration coverage
-|- scripts/                      # Bootstrap, validation, and artifact refresh helpers
-`- .github/workflows/            # CI, refresh, deploy, and release automation
+src/ridefare/     Ingestion, contracts, transformation, ML, and exports
+dbt/              Staging, intermediate models, marts, and SQL tests
+apps/web/         Next.js analytics interface
+data/             Sample inputs and versioned public JSON artifacts
+tests/            Python policy, unit, and integration tests
+docs/             Architecture, data quality, ML, and runbooks
 ```
 
-## Limitations and Non-Goals
+- [System overview](docs/architecture/system-overview.md)
+- [Dimensional model](docs/data/dimensional-model.md) and [quality rules](docs/data/quality-rules.md)
+- [ML evaluation protocol](docs/ml/evaluation-protocol.md)
+- [Local development](docs/runbooks/local-development.md) and [delivery runbook](docs/runbooks/deployment.md)
 
-- RideFare is not an online inference service
-- the public simulator consumes exported artifacts, not live backend predictions
-- the current sample data is intentionally small for reproducible portfolio execution
-- auth, user accounts, and stateful product features remain out of scope
-- the legacy notebook is preserved only as reference material, not as the operational center
+## Validation and Delivery Status
+
+- [CI](.github/workflows/ci.yml) validates Python, regenerates public artifacts, and checks the frontend.
+- [Pipeline Refresh](.github/workflows/pipeline-refresh.yml) generates candidates in the runner and reports differences; it does not commit or push updates to the versioned JSON.
+- [Preview](.github/workflows/vercel-preview.yml) is informational only: it does not build, deploy, or validate the application.
+- [Production](.github/workflows/vercel-production.yml) declares a manual, CI-gated build and transfer verification, without a publisher.
+
+**Observed on December 5, 2026:** the [post-merge CI run](https://github.com/Sam-24-dev/RideFare-ETL-Pipeline/actions/runs/47480248974) for `master` SHA `e6368bd47d5f94c9c18d5bdc0f59de03068c67d0` passed Python validation, artifact regeneration, and web tests, but the web build failed; the run did not pass overall. The earlier [PR CI run](https://github.com/Sam-24-dev/RideFare-ETL-Pipeline/actions/runs/47479377566) passed in a different revision context.
+
+Production and [Release Please](.github/workflows/release-please.yml) were paused at the last check. A historical Production transfer experiment does not validate the current `master` SHA.
+
+## Limitations
+
+- Four rides and four weather records are enough to illustrate lineage, not market behavior or predictive performance.
+- Weather enrichment depends on the available origin-and-hour matches; missing or repeated keys can affect interpretation.
+- The interface uses precomputed exports. It is not a live fare or inference service.
+- The public demo’s deployed revision has not been matched to the SHA above.
+
+---
 
 <div align="center">
 
 ### Author
 
-**Samir Caizapasto**<br />
-*Junior Data Engineer & Analyst*
+**Samir Leonardo Caizapasto Hernández**
 
-<div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 10px;">
-  <a href="https://portafolio-samir-tau.vercel.app/">
-    <img src="https://img.shields.io/badge/Portfolio-Visit_Website-success?style=for-the-badge&logo=vercel&logoColor=white" alt="Portfolio badge" />
-  </a>
-  <a href="https://www.linkedin.com/in/samir-caizapasto/">
-    <img src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn badge" />
-  </a>
-  <a href="mailto:samir.leonardo.caizapasto04@gmail.com">
-    <img src="https://img.shields.io/badge/Email-Contact_Me-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email badge" />
-  </a>
-</div>
+*Data Engineering · Analytics · Software Engineering · Applied AI/ML*
+
+Building data pipelines, analytical systems, and software applications.
+
+[Portfolio](https://portafolio-samir-tau.vercel.app/) ·
+[LinkedIn](https://www.linkedin.com/in/samir-caizapasto/) ·
+[GitHub](https://github.com/Sam-24-dev) ·
+[Email](mailto:samir.leonardo.caizapasto04@gmail.com)
+
+Explore the code and the linked technical documentation for the implementation details.
 
 </div>
-
----
-
-If you find this project useful, please consider giving the repository a star.
