@@ -95,7 +95,8 @@ function metadata(directory, name, version) {
 const cli = path.join(root, 'node_modules/vercel');
 const cliMetadata = metadata(cli, 'vercel', '50.39.0');
 const bin = path.join(cli, 'dist/vc.js');
-if (cliMetadata.bin.vercel !== 'dist/vc.js' || fs.realpathSync(bin) !== bin) {
+if (!['dist/vc.js', './dist/vc.js'].includes(cliMetadata.bin.vercel)
+    || fs.realpathSync(bin) !== bin) {
   throw new Error('Unexpected isolated CLI bin');
 }
 const fromCli = createRequire(path.join(cli, 'package.json'));
@@ -421,7 +422,7 @@ class TestProductionWorkflowPolicy(unittest.TestCase):
             with self.subTest(step=index, key=key), self.assertRaises(AssertionError):
                 self.assert_policy(bad)
 
-    def run_tooling_check(self, mutation=None):
+    def run_tooling_check(self, mutation=None, *, cli_bin="dist/vc.js"):
         node = shutil.which("node")
         self.assertIsNotNone(node, "Node is required for the inline tooling-check fixtures")
         step = self.workflow["jobs"]["production-build"]["steps"][10]
@@ -430,7 +431,7 @@ class TestProductionWorkflowPolicy(unittest.TestCase):
             root = Path(temp) / "ridefare-vercel-cli"
             modules = root / "node_modules"
             packages = {
-                "vercel": {"name": "vercel", "version": "50.39.0", "bin": {"vercel": "dist/vc.js"}},
+                "vercel": {"name": "vercel", "version": "50.39.0", "bin": {"vercel": cli_bin}},
                 "@vercel/fun": {"name": "@vercel/fun", "version": "1.3.6",
                                 "dependencies": {"tar": "7.5.22"}},
                 "tar": {"name": "tar", "version": "7.5.22", "main": "dist/commonjs/index.min.js"},
@@ -462,11 +463,13 @@ class TestProductionWorkflowPolicy(unittest.TestCase):
             )
 
     def test_inline_tooling_check_accepts_expected_resolution(self):
-        result = self.run_tooling_check()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stderr, "")
-        self.assertEqual(result.stdout.strip(),
-                         "Isolated Vercel CLI 50.39.0; @vercel/fun 1.3.6; tar 7.5.22")
+        for cli_bin in ("dist/vc.js", "./dist/vc.js"):
+            with self.subTest(cli_bin=cli_bin):
+                result = self.run_tooling_check(cli_bin=cli_bin)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, "")
+                self.assertEqual(result.stdout.strip(),
+                                 "Isolated Vercel CLI 50.39.0; @vercel/fun 1.3.6; tar 7.5.22")
 
     def test_inline_tooling_check_rejects_absent_or_directory_helpers(self):
         for helper in ("install-node.js", "install-python.js"):
