@@ -23,8 +23,8 @@ SQL models, and precomputed data for an analytics interface.
 [Interface](#analytics-interface) ·
 [Validation](#validation-and-delivery-status)
 
-[Existing public interface](https://ride-fare-etl-pipeline-web.vercel.app/)<br>
-<sub>Secondary reference; its deployed revision has not been verified against the current master SHA.</sub>
+[Live demo](https://ride-fare-etl-pipeline-web.vercel.app/)<br>
+<sub>Manually deployed from <a href="https://github.com/Sam-24-dev/RideFare-ETL-Pipeline/commit/97677446f5ff4497b231843b9d33bafa9323d4fb">97677446</a>; the four public routes and local font assets were verified.</sub>
 
 </div>
 
@@ -168,16 +168,20 @@ docs/             Architecture, data quality, ML, and runbooks
 - [Preview](.github/workflows/vercel-preview.yml) is informational only: it does not build, deploy, or validate the application.
 - [Production](.github/workflows/vercel-production.yml) declares a manual, CI-gated build and transfer verification, without a publisher.
 
-**Observed on December 5, 2026:** the [post-merge CI run](https://github.com/Sam-24-dev/RideFare-ETL-Pipeline/actions/runs/47480248974) for `master` SHA `e6368bd47d5f94c9c18d5bdc0f59de03068c67d0` passed Python validation, artifact regeneration, and web tests, but the web build failed; the run did not pass overall. The earlier [PR CI run](https://github.com/Sam-24-dev/RideFare-ETL-Pipeline/actions/runs/47479377566) passed in a different revision context.
+**Verified on December 6, 2026, for `97677446f5ff4497b231843b9d33bafa9323d4fb`:**
 
-Production and [Release Please](.github/workflows/release-please.yml) were paused at the last check. A historical Production transfer experiment does not validate the current `master` SHA.
+- [Master CI](https://github.com/Sam-24-dev/RideFare-ETL-Pipeline/actions/runs/47594578388) passed Python validation, 16 web tests, and the Next.js build on Node 22.
+- The [manual Ubuntu run](https://github.com/Sam-24-dev/RideFare-ETL-Pipeline/actions/runs/47597524004) passed isolated CLI installation, build, and bundle verification on a second runner. It did not deploy the site.
+- A separate manual [Vercel deployment](https://vercel.com/sam-24-devs-projects/ride-fare-etl-pipeline-web/ER1TUjVQrREmBDrxxwXuUiqqDk2x) updated the public demo from that commit. All four public routes returned HTTP 200, and the five served font files matched the approved local assets.
+
+The GitHub Actions workflows for Production and [Release Please](.github/workflows/release-please.yml) remained paused after verification.
 
 ## Limitations
 
 - Four rides and four weather records are enough to illustrate lineage, not market behavior or predictive performance.
 - Weather enrichment depends on the available origin-and-hour matches; missing or repeated keys can affect interpretation.
 - The interface uses precomputed exports. It is not a live fare or inference service.
-- The public demo’s deployed revision has not been matched to the SHA above.
+- The public demo was verified for the commit above; it does not automatically track `master`.
 
 ---
 
